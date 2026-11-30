@@ -94,6 +94,37 @@ final class GatewayLogicTest extends TestCase
         self::assertTrue($order->payment_complete_called);
     }
 
+    public function testSettleNotesTheSettlementTransactionOnce(): void
+    {
+        $order = new \WC_Order();
+        $intent = [
+            'id' => 'pi_nc',
+            'status' => 'completed',
+            'amount' => '19.99',
+            'currency' => 'usd',
+            'non_custodial' => true,
+            'settlement' => ['type' => 'evm_receiver', 'address' => '0xreceiver', 'tx_hash' => '0xclaim'],
+        ];
+        $retrieve = static fn (string $id): array => $intent;
+        $complete = static fn (string $id): array => $intent;
+
+        \WC_OrcaRail_Order_Handler::settle($order, 'pi_nc', $retrieve, $complete);
+        \WC_OrcaRail_Order_Handler::settle($order, 'pi_nc', $retrieve, $complete);
+
+        $notes = array_values(array_filter($order->notes, static fn (string $n): bool => str_contains($n, '0xclaim')));
+        self::assertCount(1, $notes);
+        self::assertStringContainsString('evm_receiver', $notes[0]);
+        self::assertSame('0xclaim', $order->get_meta(\WC_OrcaRail_API::META_SETTLEMENT_TX, true));
+    }
+
+    public function testSettleWithoutSettlementTransactionAddsNoNote(): void
+    {
+        $order = new \WC_Order();
+        $intent = ['id' => 'pi_old', 'status' => 'completed', 'amount' => '19.99', 'currency' => 'usd'];
+        \WC_OrcaRail_Order_Handler::settle($order, 'pi_old', static fn (): array => $intent, static fn (): array => $intent);
+        self::assertSame([], array_values(array_filter($order->notes, static fn (string $n): bool => str_contains($n, 'settlement'))));
+    }
+
     public function testSettleKeepsAnUnconfirmedPaymentOnHold(): void
     {
         $order = new \WC_Order();

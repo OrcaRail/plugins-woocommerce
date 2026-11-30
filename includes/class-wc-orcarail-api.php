@@ -21,6 +21,8 @@ final class WC_OrcaRail_API
     public const META_PAY_URL = '_orcarail_pay_url';
     public const META_CLIENT_SECRET = '_orcarail_client_secret';
     public const META_STATUS = '_orcarail_status';
+    /** On-chain transaction that settled the payment (non-custodial), once noted on the order. */
+    public const META_SETTLEMENT_TX = '_orcarail_settlement_tx';
     /** Order total and currency the stored intent was created for (e.g. "10.50 eur"). */
     public const META_INTENT_TOTAL = '_orcarail_intent_total';
 

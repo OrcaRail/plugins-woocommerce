@@ -54,6 +54,10 @@ No. The return endpoint retrieves the Payment Intent from the OrcaRail API befor
 
 OrcaRail keeps a paid Payment Intent `processing` until the store calls `complete`; until then the payment is not final and is never withdrawn. The plugin calls `complete` when the shopper returns to the store, and an hourly WP-Cron job does the same for pending and on-hold orders of the last 7 days whose shopper never came back; only orders whose payment completes change, all others are left alone. The order becomes paid as soon as the payment is confirmed on-chain.
 
+= Where do I see where a payment went? =
+
+When OrcaRail reports the transaction that settled a payment, the order gets a note with it: the merchant's claim of a receiver contract (EVM), or the payment itself when it went straight to the merchant's wallet (Bitcoin, Solana). Payments to an OrcaRail deposit address are withdrawn automatically and get no note.
+
 = How do I test without real funds? =
 
 Enable **Test mode** with the keys of your OrcaRail sandbox organization (`ak_test_…`). Test payments use testnets and can be simulated on the payment page without a wallet. A live store ignores sandbox webhook events, and a store in test mode ignores live ones.

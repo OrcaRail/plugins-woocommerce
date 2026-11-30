@@ -179,7 +179,42 @@ final class WC_OrcaRail_Order_Handler
             return false;
         }
 
-        return self::reconcile($order, $intent_id, $status, $logging);
+        $reconciled = self::reconcile($order, $intent_id, $status, $logging);
+        self::note_settlement($order, $intent);
+
+        return $reconciled;
+    }
+
+    /**
+     * Adds an order note with the transaction that settled the payment, once,
+     * when the API reports one (non-custodial payments: the merchant's claim of
+     * a receiver contract, or the payment itself when it went straight to the
+     * merchant).
+     *
+     * @param \OrcaRail\OrcaRailObject|array<string, mixed> $intent
+     */
+    public static function note_settlement(WC_Order $order, \OrcaRail\OrcaRailObject|array $intent): void
+    {
+        $settlement = is_array($intent) ? ($intent['settlement'] ?? null) : ($intent->settlement ?? null);
+        if (!$settlement instanceof \OrcaRail\OrcaRailObject && !is_array($settlement)) {
+            return;
+        }
+        $tx_hash = WC_OrcaRail_API::object_string($settlement, 'tx_hash');
+        $type = WC_OrcaRail_API::object_string($settlement, 'type') ?? 'legacy';
+        if ($tx_hash === null || (string) $order->get_meta(WC_OrcaRail_API::META_SETTLEMENT_TX, true) === $tx_hash) {
+            return;
+        }
+
+        $order->update_meta_data(WC_OrcaRail_API::META_SETTLEMENT_TX, $tx_hash);
+        $order->add_order_note(
+            sprintf(
+                /* translators: 1: settlement type (evm_receiver, btc_xpub, solana_direct, legacy), 2: transaction hash */
+                __('OrcaRail settlement (%1$s): transaction %2$s.', 'orcarail-woocommerce'),
+                $type,
+                $tx_hash
+            )
+        );
+        $order->save();
     }
 
     /**
